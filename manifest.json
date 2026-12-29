@@ -1,0 +1,15 @@
+{
+  "name": "রবি সিম স্টক ও সেলস",
+  "short_name": "রবি সিম",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#E60000",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3059/3059518.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
