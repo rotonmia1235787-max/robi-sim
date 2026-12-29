@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#E60000" />
+  <title>রবি সিম স্টক ও সেলস</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.9/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --robi-red: #E60000;
+      --robi-dark: #B30000;
+      --bg: #F4F5F7;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --green: #059669;
+      --border: #E5E7EB;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: linear-gradient(135deg, var(--robi-red), var(--robi-dark));
+      color: #fff; padding: 16px; position: sticky; top: 0; z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header small { opacity: 0.9; font-size: 12px; display: block; }
+    .container { max-width: 600px; margin: 0 auto; padding: 12px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat-card {
+      background: var(--card); border-radius: 12px; padding: 12px 8px; text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .stat-num { font-size: 22px; font-weight: 700; color: var(--robi-red); }
+    .stat-card.sold .stat-num { color: var(--green); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--robi-red); color: #fff; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .card {
+      background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .input-row { display: flex; gap: 6px; }
+    input, select {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff;
+    }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
+    .checkbox-row input { width: auto; }
+
+    .tabs {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); display: flex; z-index: 20;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px 4px; border: none; background: none; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--robi-red); border-top: 2px solid var(--robi-red); }
+
+    .hidden { display: none !important; }
+    .sim-item {
+      border-bottom: 1px solid var(--border); padding: 10px 0;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    }
+    .sim-item:last-child { border-bottom: none; }
+    .sim-serial { font-weight: 700; font-size: 14px; word-break: break-all; }
+    .sim-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    }
+    .badge-stock { background: #FEE2E2; color: var(--robi-red); }
+    .badge-sold { background: #D1FAE5; color: var(--green); }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 440px; border-radius: 14px; padding: 14px;
+    }
+    #reader { width: 100%; border-radius: 10px; overflow: hidden; background: #000; }
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 10px 16px; border-radius: 99px;
+      font-size: 13px; z-index: 60; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>রবি সিম স্টক ও সেলস</h1>
+    <small>স্ক্যানার ও ইনভেন্টরি ম্যানেজার</small>
+  </div>
+  <button class="btn btn-sm btn-outline" onclick="exportCSV()">Excel ডাউনলোড</button>
+</header>
+
+<div id="toast" class="toast hidden"></div>
+
+<div class="container">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num" id="statStock">0</div>
+      <div class="stat-label">মোট স্টক</div>
+    </div>
+    <div class="stat-card sold">
+      <div class="stat-num" id="statToday">0</div>
+      <div class="stat-label">আজকের সেল</div>
+    </div>
+    <div class="stat-card sold">
+      <div class="stat-num" id="statSold">0</div>
+      <div class="stat-label">মোট সেল</div>
+    </div>
+  </div>
+
+  <div id="view-home">
+    <div class="action-row">
+      <button class="btn btn-primary" onclick="openScanner('in')">📷 স্টক এন্ট্রি (স্ক্যান)</button>
+      <button class="btn btn-success" onclick="openScanner('out')">📷 সিম বিক্রি (স্ক্যান)</button>
+    </div>
+
+    <div class="card">
+      <h2>নতুন সিম স্টকে যোগ করুন</h2>
+      <div class="form-group">
+        <label>সিম সিরিয়াল / কিট নম্বর (বারকোড) *</label>
+        <div class="input-row">
+          <input type="text" id="inSerial" placeholder="স্ক্যান করুন বা লিখুন" />
+          <button class="btn btn-outline btn-sm" onclick="openScanner('in')">স্ক্যান</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>মোবাইল নম্বর (ঐচ্ছিক, যেমন: 018...)</label>
+        <div class="input-row">
+          <input type="tel" id="inMsisdn" placeholder="018XXXXXXXX" />
+          <button class="btn btn-outline btn-sm" onclick="openScanner('msisdn')">স্ক্যান</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>সিমের ধরন</label>
+        <select id="inType">
+          <option value="নতুন সিম">নতুন সিম</option>
+          <option value="MNP সিম">MNP সিম</option>
+          <option value="রিপ্লেসমেন্ট সিম">রিপ্লেসমেন্ট সিম</option>
+        </select>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="batchScan" />
+        সেভ করার পর সাথে সাথে পরের সিম স্ক্যান করুন (দ্রুত এন্ট্রি)
+      </label>
+      <button class="btn btn-primary" style="width:100%" onclick="addStock()">✓ স্টকে সেভ করুন</button>
+    </div>
+
+    <div class="card">
+      <h2>সিম বিক্রি করুন (Stock Out)</h2>
+      <div class="form-group">
+        <label>বিক্রি করা সিমের সিরিয়াল বা নম্বর *</label>
+        <div class="input-row">
+          <input type="text" id="outSerial" placeholder="সিরিয়াল স্ক্যান করুন বা লিখুন" />
+          <button class="btn btn-outline btn-sm" onclick="openScanner('out')">স্ক্যান</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>ক্রেতা / রিটেইলারের নাম (ঐচ্ছিক)</label>
+        <input type="text" id="outBuyer" placeholder="নাম বা দোকানের নাম" />
+      </div>
+      <div class="form-group">
+        <label>বিক্রয় মূল্য (টাকা, ঐচ্ছিক)</label>
+        <input type="number" id="outPrice" placeholder="যেমন: ২০০" />
+      </div>
+      <button class="btn btn-success" style="width:100%" onclick="sellSim()">✓ বিক্রি নিশ্চিত করুন</button>
+    </div>
+  </div>
+
+  <div id="view-stock" class="hidden">
+    <div class="card">
+      <h2>স্টকে থাকা সিম (<span id="stockCountTitle">0</span>)</h2>
+      <input type="text" id="searchStock" placeholder="সিরিয়াল বা 018 নম্বর দিয়ে খুঁজুন..." oninput="renderLists()" style="margin-bottom:10px;" />
+      <div id="stockList"></div>
+    </div>
+  </div>
+
+  <div id="view-sold" class="hidden">
+    <div class="card">
+      <h2>বিক্রিত সিমের তালিকা (<span id="soldCountTitle">0</span>)</h2>
+      <input type="text" id="searchSold" placeholder="সিরিয়াল, নম্বর বা ক্রেতা খুঁজুন..." oninput="renderLists()" style="margin-bottom:10px;" />
+      <div id="soldList"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="switchTab('home', this)">হোম ও স্ক্যান</button>
+  <button class="tab-btn" onclick="switchTab('stock', this)">স্টক লিস্ট</button>
+  <button class="tab-btn" onclick="switchTab('sold', this)">সেলস রিপোর্ট</button>
+</nav>
+
+<div id="scannerModal" class="modal hidden">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="scannerTitle">বারকোড স্ক্যান করুন</strong>
+      <button class="btn btn-sm btn-outline" onclick="closeScanner()">বন্ধ করুন ✕</button>
+    </div>
+    <div id="reader"></div>
+    <p style="font-size:12px; color:#6B7280; text-align:center; margin:8px 0 0;">
+      সিমের প্যাকেটের বারকোডটি বক্সের মাঝখানে ধরুন
+    </p>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'robi_sim_inventory_v1';
+  let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let html5QrCode = null;
+  let scanMode = 'in';
+  let isScanning = false;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    renderStats();
+    renderLists();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 2600);
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1000, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+      if (navigator.vibrate) navigator.vibrate(100);
+    } catch (e) {}
+  }
+
+  function switchTab(tab, btn) {
+    ['home', 'stock', 'sold'].forEach(v => {
+      document.getElementById('view-' + v).classList.toggle('hidden', v !== tab);
+    });
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderLists();
+  }
+
+  async function openScanner(mode) {
+    scanMode = mode;
+    const titles = {
+      in: 'স্টকে যোগ করতে বারকোড স্ক্যান করুন',
+      msisdn: 'মোবাইল নম্বর স্ক্যান করুন',
+      out: 'বিক্রির জন্য বারকোড স্ক্যান করুন'
+    };
+    document.getElementById('scannerTitle').textContent = titles[mode] || 'স্ক্যান করুন';
+    document.getElementById('scannerModal').classList.remove('hidden');
+
+    if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
+    try {
+      isScanning = true;
+      await html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 12, qrbox: { width: 270, height: 110 } },
+        async (decodedText) => {
+          if (!isScanning) return;
+          isScanning = false;
+          playBeep();
+          await closeScanner();
+          handleScannedCode(decodedText.trim());
+        },
+        () => {}
+      );
+    } catch (err) {
+      isScanning = false;
+      closeScanner();
+      alert('ক্যামেরা চালু করা যায়নি! নিশ্চিত করুন সাইটটি HTTPS-এ চলছে এবং ক্যামেরার পারমিশন দেওয়া আছে।');
+    }
+  }
+
+  async function closeScanner() {
+    document.getElementById('scannerModal').classList.add('hidden');
+    if (html5QrCode) {
+      try {
+        if (html5QrCode.isScanning) await html5QrCode.stop();
+      } catch (e) {}
+    }
+    isScanning = false;
+  }
+
+  function handleScannedCode(code) {
+    if (scanMode === 'in') {
+      document.getElementById('inSerial').value = code;
+      showToast('সিরিয়াল স্ক্যান হয়েছে: ' + code);
+    } else if (scanMode === 'msisdn') {
+      document.getElementById('inMsisdn').value = code;
+      showToast('নম্বর স্ক্যান হয়েছে: ' + code);
+    } else if (scanMode === 'out') {
+      document.getElementById('outSerial').value = code;
+      const found = items.find(i => i.status === 'stock' && (i.serial === code || i.msisdn === code));
+      if (found) {
+        showToast('স্টকে পাওয়া গেছে! বিক্রি নিশ্চিত করতে বাটনে চাপুন।');
+      } else {
+        showToast('সতর্কতা: এটি স্টকে পাওয়া যায়নি!');
+      }
+    }
+  }
+
+  function addStock() {
+    const serial = document.getElementById('inSerial').value.trim();
+    const msisdn = document.getElementById('inMsisdn').value.trim();
+    const simType = document.getElementById('inType').value;
+
+    if (!serial) return alert('দয়া করে সিমের সিরিয়াল নম্বর দিন বা স্ক্যান করুন।');
+    if (items.some(i => i.serial === serial)) {
+      return alert('এই সিরিয়ালটি আগে থেকেই তালিকায় আছে!');
+    }
+
+    items.unshift({
+      id: Date.now().toString(),
+      serial,
+      msisdn,
+      simType,
+      status: 'stock',
+      addedAt: new Date().toISOString(),
+      soldAt: null,
+      buyer: '',
+      price: ''
+    });
+    saveData();
+
+    document.getElementById('inSerial').value = '';
+    document.getElementById('inMsisdn').value = '';
+    showToast('স্টকে যোগ হয়েছে ✓');
+
+    if (document.getElementById('batchScan').checked) {
+      setTimeout(() => openScanner('in'), 350);
+    }
+  }
+
+  function sellSim() {
+    const query = document.getElementById('outSerial').value.trim();
+    const buyer = document.getElementById('outBuyer').value.trim();
+    const price = document.getElementById('outPrice').value.trim();
+
+    if (!query) return alert('দয়া করে বিক্রি করা সিমের সিরিয়াল বা নম্বর দিন।');
+
+    const idx = items.findIndex(i => i.status === 'stock' && (i.serial === query || i.msisdn === query));
+    if (idx === -1) {
+      const alreadySold = items.find(i => i.status === 'sold' && (i.serial === query || i.msisdn === query));
+      if (alreadySold) return alert('এই সিমটি আগেই বিক্রি হয়ে গেছে!');
+      if (!confirm('এই সিমটি স্টকে এন্ট্রি করা নেই। সরাসরি বিক্রিত তালিকায় যোগ করবেন?')) return;
+
+      items.unshift({
+        id: Date.now().toString(),
+        serial: query,
+        msisdn: '',
+        simType: 'নতুন সিম',
+        status: 'sold',
+        addedAt: new Date().toISOString(),
+        soldAt: new Date().toISOString(),
+        buyer,
+        price
+      });
+    } else {
+      items[idx].status = 'sold';
+      items[idx].soldAt = new Date().toISOString();
+      items[idx].buyer = buyer;
+      items[idx].price = price;
+    }
+
+    saveData();
+    document.getElementById('outSerial').value = '';
+    document.getElementById('outBuyer').value = '';
+    document.getElementById('outPrice').value = '';
+    showToast('বিক্রি সফলভাবে সেভ হয়েছে ✓');
+  }
+
+  function quickSell(id) {
+    document.getElementById('outSerial').value = items.find(i => i.id === id)?.serial || '';
+    switchTab('home', document.querySelectorAll('.tab-btn')[0]);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+
+  function deleteItem(id) {
+    if (!confirm('আপনি কি নিশ্চিত এটি মুছে ফেলতে চান?')) return;
+    items = items.filter(i => i.id !== id);
+    saveData();
+    showToast('মুছে ফেলা হয়েছে');
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function renderStats() {
+    const stock = items.filter(i => i.status === 'stock').length;
+    const soldItems = items.filter(i => i.status === 'sold');
+    const todayStr = new Date().toDateString();
+    const todaySold = soldItems.filter(i => i.soldAt && new Date(i.soldAt).toDateString() === todayStr).length;
+
+    document.getElementById('statStock').textContent = stock;
+    document.getElementById('statToday').textContent = todaySold;
+    document.getElementById('statSold').textContent = soldItems.length;
+  }
+
+  function renderLists() {
+    const qStock = (document.getElementById('searchStock').value || '').toLowerCase();
+    const stockArr = items.filter(i => i.status === 'stock' &&
+      (i.serial.toLowerCase().includes(qStock) || (i.msisdn || '').toLowerCase().includes(qStock)));
+
+    document.getElementById('stockCountTitle').textContent = stockArr.length;
+    document.getElementById('stockList').innerHTML = stockArr.length ? stockArr.map(i => `
+      <div class="sim-item">
+        <div>
+          <div class="sim-serial">${escapeHtml(i.serial)} <span class="badge badge-stock">স্টক</span></div>
+          <div class="sim-meta">
+            ${i.msisdn ? 'নম্বর: <b>' + escapeHtml(i.msisdn) + '</b> • ' : ''}${escapeHtml(i.simType)}<br/>
+            যোগ: ${formatDate(i.addedAt)}
+          </div>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="btn btn-sm btn-success" onclick="quickSell('${i.id}')">বিক্রি</button>
+          <button class="btn btn-sm btn-outline" onclick="deleteItem('${i.id}')">✕</button>
+        </div>
+      </div>
+    `).join('') : '<p style="color:#6B7280; text-align:center;">স্টকে কোনো সিম নেই</p>';
+
+    const qSold = (document.getElementById('searchSold').value || '').toLowerCase();
+    const soldArr = items.filter(i => i.status === 'sold' &&
+      (i.serial.toLowerCase().includes(qSold) ||
+       (i.msisdn || '').toLowerCase().includes(qSold) ||
+       (i.buyer || '').toLowerCase().includes(qSold)));
+
+    document.getElementById('soldCountTitle').textContent = soldArr.length;
+    document.getElementById('soldList').innerHTML = soldArr.length ? soldArr.map(i => `
+      <div class="sim-item">
+        <div>
+          <div class="sim-serial">${escapeHtml(i.serial)} <span class="badge badge-sold">বিক্রিত</span></div>
+          <div class="sim-meta">
+            ${i.msisdn ? 'নম্বর: <b>' + escapeHtml(i.msisdn) + '</b> • ' : ''}${escapeHtml(i.simType)}<br/>
+            ${i.buyer ? 'ক্রেতা: ' + escapeHtml(i.buyer) + ' • ' : ''}${i.price ? 'দাম: ৳' + escapeHtml(i.price) + '<br/>' : ''}
+            বিক্রি: ${formatDate(i.soldAt)}
+          </div>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="deleteItem('${i.id}')">✕</button>
+      </div>
+    `).join('') : '<p style="color:#6B7280; text-align:center;">কোনো বিক্রির তথ্য নেই</p>';
+  }
+
+  function exportCSV() {
+    if (!items.length) return alert('এক্সপোর্ট করার মতো কোনো ডেটা নেই!');
+    const header = ['Serial', 'Mobile_Number', 'Type', 'Status', 'Added_At', 'Sold_At', 'Buyer', 'Price'];
+    const rows = items.map(i => [
+      i.serial, i.msisdn, i.simType, i.status, i.addedAt, i.soldAt || '', i.buyer || '', i.price || ''
+    ].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(','));
+    const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'robi_sim_report_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+  }
+
+  renderStats();
+  renderLists();
+</script>
+</body>
+</html>
